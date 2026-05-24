@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+.venv/
+venv/
+node_modules/
+dist/
+*.log
+.DS_Store
+milvus_data/
+es_data/
+mysql_data/
+redis_data/
+minio_data/
