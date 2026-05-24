@@ -9,6 +9,7 @@ from ..rag.query_process import QueryProcessor
 from ..rag.retrieval import MultiRouteRetriever
 from ..rag.fusion import fuse_and_deduplicate
 from ..rag.reranker import Reranker
+from ..rag.web_search import WebSearcher
 from ..llm.deepseek import LLMClient
 
 router = APIRouter(prefix="/api/v1/chat", tags=["chat"])
@@ -17,6 +18,7 @@ query_processor = QueryProcessor()
 retriever = MultiRouteRetriever()
 reranker = Reranker()
 llm_client = LLMClient()
+web_searcher = WebSearcher()
 
 
 @router.post("/send")
@@ -71,6 +73,17 @@ async def send_message(request: ChatRequest):
                 }
                 for r in top_k_results[:10]
             ]
+
+            # 如果本地检索分数过低，触发联网搜索
+            if not top_k_results or top_k_results[0].score < 0.5:
+                web_results = await web_searcher.search(request.message, top_k=5)
+                web_chunks = web_searcher.to_chunks(web_results)
+                for wc in web_chunks:
+                    references.append({
+                        "source": "联网搜索",
+                        "article_number": "",
+                        "content": wc[:300],
+                    })
 
             # 6. 流式生成
             async for token in llm_client.generate_answer(request.message, top_k_results):
