@@ -59,12 +59,12 @@ class MultiRouteRetriever:
         return self._collection
 
     async def retrieve_all(
-        self, query: str, rewrite: str, hyde_text: str, top_k: int = 50
+        self, query: str, rewrite: str, hyde_text: str, top_k: int = 30
     ) -> List[RetrievalResult]:
         """并行执行三路召回"""
         results = await asyncio.gather(
             self._dense_retrieve(hyde_text, top_k),
-            self._sparse_retrieve(rewrite, top_k=30),
+            self._sparse_retrieve(rewrite, top_k=20),
             self._exact_retrieve(query, top_k=10),
         )
 
@@ -77,7 +77,7 @@ class MultiRouteRetriever:
         """Dense向量检索 (Milvus)"""
         embedding = self.model.encode(query_text, normalize_embeddings=True)
 
-        search_params = {"metric_type": "IP", "params": {"nprobe": 16}}
+        search_params = {"metric_type": "IP", "params": {"nprobe": 8}}
         results = self.collection.search(
             data=[embedding.tolist()],
             anns_field="embedding",
@@ -91,10 +91,10 @@ class MultiRouteRetriever:
             for hit in hits:
                 items.append(RetrievalResult(
                     chunk_id=hit.id,
-                    content=hit.entity.get("content", ""),
+                    content=hit.fields.get("content", ""),
                     score=hit.score,
-                    source=hit.entity.get("source", ""),
-                    article_number=hit.entity.get("article_number", ""),
+                    source=hit.fields.get("source", ""),
+                    article_number=hit.fields.get("article_number", ""),
                     route="dense",
                 ))
         return items

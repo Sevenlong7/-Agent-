@@ -20,13 +20,13 @@ class WebSearcher:
         self.endpoint = "https://api.bing.microsoft.com/v7.0/search"
 
     async def search(self, query: str, top_k: int = 10) -> List[WebSearchResult]:
-        if not self.api_key:
+        if not self.api_key or self.api_key.startswith("your-"):
             return []
 
         # 添加法律相关限定
         legal_query = f"{query} 法律法规 中国"
 
-        async with httpx.AsyncClient(timeout=10) as client:
+        async with httpx.AsyncClient(timeout=5) as client:
             try:
                 response = await client.get(
                     self.endpoint,

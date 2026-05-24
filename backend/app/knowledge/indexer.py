@@ -56,8 +56,8 @@ class KnowledgeIndexer:
             return Collection(settings.milvus_collection)
 
         fields = [
-            FieldSchema(name="id", dtype=DataType.VARCHAR, max_length=64, is_primary=True),
-            FieldSchema(name="content", dtype=DataType.VARCHAR, max_length=8192),
+            FieldSchema(name="id", dtype=DataType.VARCHAR, max_length=512, is_primary=True),
+            FieldSchema(name="content", dtype=DataType.VARCHAR, max_length=65535),
             FieldSchema(name="embedding", dtype=DataType.FLOAT_VECTOR, dim=settings.embedding_dim),
             FieldSchema(name="source", dtype=DataType.VARCHAR, max_length=256),
             FieldSchema(name="article_number", dtype=DataType.VARCHAR, max_length=64),
@@ -85,12 +85,7 @@ class KnowledgeIndexer:
                     "analyzer": {
                         "legal_analyzer": {
                             "type": "custom",
-                            "tokenizer": "jieba_tokenizer",
-                        }
-                    },
-                    "tokenizer": {
-                        "jieba_tokenizer": {
-                            "type": "jieba",
+                            "tokenizer": "standard",
                         }
                     }
                 }

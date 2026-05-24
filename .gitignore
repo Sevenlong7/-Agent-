@@ -13,3 +13,8 @@ es_data/
 mysql_data/
 redis_data/
 minio_data/
+chroma_data/
+models/
+*.sqlite3
+*.sqlite3-journal
+etcd_data/

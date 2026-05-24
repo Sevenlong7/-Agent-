@@ -1,6 +1,6 @@
-from typing import AsyncIterator, List
+from typing import AsyncIterator, List, Dict
 
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.output_parsers import StrOutputParser
 from langchain_openai import ChatOpenAI
 
@@ -19,10 +19,12 @@ LEGAL_SYSTEM_PROMPT = """你是一位经验丰富的中国执业律师，为用�
 - 回答基于用户问题和参考法条，不要编造不存在的法条
 - 口语化但不失专业，让普通用户能理解
 - 如涉及刑事辩护或重大财产纠纷，必须明确提示寻求专业律师帮助
+- 如果用户的问题是对上一轮回答的追问，结合历史对话理解用户意图后作答
 """
 
 ANSWER_PROMPT = ChatPromptTemplate.from_messages([
     ("system", LEGAL_SYSTEM_PROMPT),
+    MessagesPlaceholder(variable_name="history"),
     ("human", """用户问题: {query}
 
 参考法律法规:
@@ -66,11 +68,19 @@ class LLMClient:
         return "\n".join(lines) if lines else "暂无相关法条参考。"
 
     async def generate_answer(
-        self, query: str, references: List[RetrievalResult]
+        self, query: str, references: List[RetrievalResult], history: List[Dict[str, str]] | None = None,
     ) -> AsyncIterator[str]:
         """流式生成回答"""
         refs_text = self.format_references(references)
+        history_messages = [
+            (msg["role"], msg["content"])
+            for msg in (history or [])
+        ]
 
         chain = ANSWER_PROMPT | self.llm | StrOutputParser()
-        async for chunk in chain.astream({"query": query, "references": refs_text}):
+        async for chunk in chain.astream({
+            "query": query,
+            "references": refs_text,
+            "history": history_messages,
+        }):
             yield chunk

@@ -16,7 +16,7 @@ class LoadedDocument:
 
 
 class DocumentLoader:
-    """法律文档加载器，支持 PDF、Word、TXT"""
+    """法律文档加载器，支持 PDF、Word、TXT、Markdown"""
 
     def load_file(self, file_path: str) -> LoadedDocument:
         path = Path(file_path)
@@ -26,7 +26,7 @@ class DocumentLoader:
             return self._load_pdf(file_path)
         elif suffix in (".docx", ".doc"):
             return self._load_docx(file_path)
-        elif suffix == ".txt":
+        elif suffix in (".txt", ".md"):
             return self._load_txt(file_path)
         else:
             raise ValueError(f"不支持的文件格式: {suffix}")
@@ -34,7 +34,7 @@ class DocumentLoader:
     def load_directory(self, dir_path: str) -> Iterator[LoadedDocument]:
         path = Path(dir_path)
         for f in path.rglob("*"):
-            if f.suffix.lower() in (".pdf", ".docx", ".doc", ".txt"):
+            if f.suffix.lower() in (".pdf", ".docx", ".doc", ".txt", ".md"):
                 yield self.load_file(str(f))
 
     def _load_pdf(self, file_path: str) -> LoadedDocument:
